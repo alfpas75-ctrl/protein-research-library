@@ -2,7 +2,7 @@ A Python library and CLI/API toolkit for protein sequence, structure, and resear
 
 ## The builds
 
-The library is one small package, `protein_research`, made of six
+The library is one small package, `protein_research`, made of seven
 tools plus a command-line program that ties them together. The code
 is written to be read: plain Python, short functions, and a comment
 wherever something is not obvious.
@@ -189,6 +189,57 @@ other 1,499 lack a complete profile (988) or a digestibility
 coefficient (511) and are reported as "cannot calculate", with
 the missing input named.
 
+### Build 8 — Protein properties (`protein_research/properties.py`, plus one addition to `composition.py`)
+
+The standard physical properties a protein tool reports for a
+sequence. Each one follows its published method, and each data
+table in the code names its source.
+
+- `isoelectric_point(sequence)` — the pH where the protein's net
+  charge is zero, found by bisection on the net charge. Uses the
+  **EMBOSS pKa set** (N-terminus 8.6, C-terminus 3.6, D 3.9,
+  E 4.1, H 6.5, C 8.5, Y 10.1, K 10.8, R 12.5, from the iep
+  program's Epk.dat). Published pKa sets differ, so the set is
+  named wherever the number is used.
+- `extinction_coefficient(sequence)` — how strongly the protein
+  absorbs at 280 nm, in M⁻¹cm⁻¹, by the Gill & von Hippel method
+  with the constants fitted by Pace et al. (1995) that ExPASy
+  ProtParam uses: Trp 5500, Tyr 1490, cystine 125. Returns both
+  `"reduced"` (cysteines free) and `"oxidised"` (every cysteine
+  paired into a disulfide), because a sequence alone cannot say
+  which state the protein is in.
+- `gravy(sequence)` — the GRAVY score: the mean of the
+  Kyte & Doolittle (1982) hydropathy values over the sequence.
+  Positive = water-avoiding on average, negative = water-loving.
+- `instability_index(sequence)` — the Guruprasad et al. (1990)
+  instability index: the DIWV weights of all neighbouring pairs,
+  summed and scaled by length, `(10 / L) × Σ DIWV`. Below 40
+  predicts a stable protein, 40 and above an unstable one. The
+  full 400-value DIWV table is included as data, taken from the
+  Biopython project's tabulation of the published values and
+  cross-checked against a second copy and independently
+  published spot values; as a further check, the function
+  reproduces Biopython's documented example value (41.98) for
+  its example sequence.
+- `monoisotopic_molecular_weight(sequence)` (in
+  `composition.py`) — the same weighing as Build 3, but with
+  monoisotopic masses (most abundant isotope only, e.g. the
+  Unimod table): residue masses plus one water of 18.010565 Da.
+  Always a little lighter than the average-mass weight, and the
+  number a high-resolution mass spectrometer reports.
+
+```python
+from protein_research import (
+    isoelectric_point, extinction_coefficient, gravy,
+    instability_index, monoisotopic_molecular_weight,
+)
+
+isoelectric_point("A")            # about 6.1 (EMBOSS pKa set)
+extinction_coefficient("WY")      # {'reduced': 6990, 'oxidised': 6990}
+gravy("AG")                       # 0.7
+monoisotopic_molecular_weight("A")  # 89.047675
+```
+
 ## Running the tests
 
 The tests use only Python's built-in `unittest`, so they run with
@@ -210,4 +261,9 @@ and chains by hand and compute its centre and radius of gyration
 from coordinates written out in the test, and the API tests start
 the real HTTP server on a free port and make real requests to it.
 The quality tests likewise compute their expected DIAAS values by
-hand from small profiles written out in the test file.
+hand from small profiles written out in the test file, and the
+property tests work their pI, extinction, GRAVY, instability and
+monoisotopic expectations out by hand from the published data
+written into the test file — plus one external check: the
+instability index of Biopython's documented example sequence
+must come out at its published 41.98.

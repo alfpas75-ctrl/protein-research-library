@@ -21,12 +21,19 @@ from protein_research.composition import (
     composition_counts,
     composition_percentages,
     molecular_weight,
+    monoisotopic_molecular_weight,
 )
 
 WATER = 18.01528
 A_MASS = 71.0788
 G_MASS = 57.0519
 S_MASS = 87.0782
+
+# Monoisotopic masses, written out by hand for the Build 8 tests
+# (most abundant isotope only; standard published values):
+MONO_WATER = 18.010565
+MONO_A_MASS = 71.03711
+MONO_G_MASS = 57.02146
 
 
 class TestComposition(unittest.TestCase):
@@ -63,6 +70,33 @@ class TestMolecularWeight(unittest.TestCase):
     def test_invalid_sequence_is_an_error(self):
         with self.assertRaises(ValueError):
             molecular_weight("AXG")
+
+
+class TestMonoisotopicMolecularWeight(unittest.TestCase):
+    """Build 8: the monoisotopic weighing, checked by hand."""
+
+    def test_single_alanine(self):
+        # 71.03711 + 18.010565 = 89.047675
+        expected = MONO_A_MASS + MONO_WATER
+        self.assertAlmostEqual(
+            monoisotopic_molecular_weight("A"), expected, places=4)
+
+    def test_small_peptide_ag(self):
+        # 71.03711 + 57.02146 + 18.010565 = 146.069135
+        expected = MONO_A_MASS + MONO_G_MASS + MONO_WATER
+        self.assertAlmostEqual(
+            monoisotopic_molecular_weight("AG"), expected, places=4)
+
+    def test_monoisotopic_is_lighter_than_average(self):
+        # Only the lightest isotopes are counted, so the
+        # monoisotopic mass must come out below the average mass.
+        self.assertLess(
+            monoisotopic_molecular_weight("AGS"),
+            molecular_weight("AGS"))
+
+    def test_invalid_sequence_is_an_error(self):
+        with self.assertRaises(ValueError):
+            monoisotopic_molecular_weight("AXG")
 
 
 if __name__ == "__main__":

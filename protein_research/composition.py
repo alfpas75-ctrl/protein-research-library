@@ -18,6 +18,17 @@ can be checked by hand):
         molecular weight = sum of residue masses + one water
     (sum of residues already removed n waters; adding one back
     leaves exactly the n - 1 waters that were really lost).
+
+Build 8 adds a second weighing: monoisotopic_molecular_weight.
+The monoisotopic mass counts only the most abundant isotope of
+each element (carbon-12, hydrogen-1, nitrogen-14, oxygen-16,
+sulfur-32) instead of averaging over all isotopes. It is always
+a little lighter than the average mass, and it is the number a
+high-resolution mass spectrometer reports for a peptide. Same
+convention as above - residue masses plus one water - with the
+monoisotopic tables (MONOISOTOPIC_RESIDUE_MASSES and
+MONOISOTOPIC_WATER_MASS, the standard published values, e.g. as
+tabulated by the Unimod database).
 """
 
 from .sequence import PROTEIN_ALPHABET, validate_sequence
@@ -83,4 +94,50 @@ def molecular_weight(protein_sequence):
     total = WATER_MASS
     for letter in protein_sequence:
         total += RESIDUE_MASSES[letter]
+    return total
+
+
+# Monoisotopic mass of a water molecule, in daltons.
+MONOISOTOPIC_WATER_MASS = 18.010565
+
+# Monoisotopic residue masses (amino acid mass minus water), in
+# daltons - the standard published values (e.g. Unimod's amino
+# acid table), counting only the most abundant isotope of each
+# element.
+MONOISOTOPIC_RESIDUE_MASSES = {
+    "A": 71.03711,
+    "R": 156.10111,
+    "N": 114.04293,
+    "D": 115.02694,
+    "C": 103.00919,
+    "E": 129.04259,
+    "Q": 128.05858,
+    "G": 57.02146,
+    "H": 137.05891,
+    "I": 113.08406,
+    "L": 113.08406,
+    "K": 128.09496,
+    "M": 131.04049,
+    "F": 147.06841,
+    "P": 97.05276,
+    "S": 87.03203,
+    "T": 101.04768,
+    "W": 186.07931,
+    "Y": 163.06333,
+    "V": 99.06841,
+}
+
+
+def monoisotopic_molecular_weight(protein_sequence):
+    """Return the monoisotopic molecular weight, in daltons.
+
+    Same convention as molecular_weight - sum of residue masses
+    plus one water - but with the monoisotopic tables above, so
+    the result is the mass of the molecule built only from the
+    most abundant isotopes.
+    """
+    protein_sequence = validate_sequence(protein_sequence)
+    total = MONOISOTOPIC_WATER_MASS
+    for letter in protein_sequence:
+        total += MONOISOTOPIC_RESIDUE_MASSES[letter]
     return total

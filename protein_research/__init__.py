@@ -3,7 +3,7 @@
 A Python library and CLI/API toolkit for protein sequence, structure,
 and research workflows.
 
-The package has six small tools, plus a command-line program that
+The package has seven small tools, plus a command-line program that
 ties them together:
 
     sequence.py     read FASTA files and check sequences
@@ -13,6 +13,7 @@ ties them together:
     api.py          the programmatic API (plain dictionaries)
     server.py       the HTTP JSON API server (standard library only)
     quality.py      DIAAS protein-quality scores, calculated
+    properties.py   pI, extinction coefficient, GRAVY, stability
     cli.py          the command-line program (python -m protein_research)
 
 Example:
@@ -28,7 +29,12 @@ from .sequence import (
     validate_sequence,
 )
 from .translate import CODON_TABLE, translate
-from .composition import composition_counts, composition_percentages, molecular_weight
+from .composition import (
+    composition_counts,
+    composition_percentages,
+    molecular_weight,
+    monoisotopic_molecular_weight,
+)
 from .structure import (
     THREE_TO_ONE,
     Atom,
@@ -55,8 +61,16 @@ from .quality import (
     load_digestibility_sets,
     load_profiles,
 )
+from .properties import (
+    DIWV,
+    HYDROPATHY,
+    extinction_coefficient,
+    gravy,
+    instability_index,
+    isoelectric_point,
+)
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "DNA_ALPHABET",
@@ -70,6 +84,7 @@ __all__ = [
     "composition_counts",
     "composition_percentages",
     "molecular_weight",
+    "monoisotopic_molecular_weight",
     "THREE_TO_ONE",
     "Atom",
     "Structure",
@@ -94,4 +109,10 @@ __all__ = [
     "group_profile",
     "load_digestibility_sets",
     "load_profiles",
+    "DIWV",
+    "HYDROPATHY",
+    "extinction_coefficient",
+    "gravy",
+    "instability_index",
+    "isoelectric_point",
 ]
