@@ -7,6 +7,7 @@ Usage:
     python -m protein_research report proteins.fasta
     python -m protein_research translate dna.fasta
     python -m protein_research proteins.fasta      (same as "report")
+    python -m protein_research serve [--port 8000]
 
 Commands:
     report      read a protein FASTA file and print, for each record:
@@ -14,6 +15,7 @@ Commands:
                 composition (only the amino acids that are present)
     translate   read a DNA FASTA file and print the protein that
                 each DNA record translates into
+    serve       start the HTTP JSON API server (see server.py)
 """
 
 import argparse
@@ -23,7 +25,7 @@ from .composition import composition_counts, composition_percentages, molecular_
 from .sequence import read_fasta
 from .translate import translate
 
-COMMANDS = ("report", "translate")
+COMMANDS = ("report", "translate", "serve")
 
 
 def _print_report(record):
@@ -91,7 +93,20 @@ def main(argv=None):
     )
     translate_parser.add_argument("fasta_file", help="path to the FASTA file")
 
+    serve_parser = subparsers.add_parser(
+        "serve", help="start the HTTP JSON API server"
+    )
+    serve_parser.add_argument("--port", type=int, default=8000,
+                              help="port to listen on (default: 8000)")
+
     args = parser.parse_args(argv)
+
+    if args.command == "serve":
+        # Imported here so the other commands do not pay for it.
+        from .server import run
+
+        run(args.port)
+        return 0
 
     try:
         records = read_fasta(args.fasta_file)

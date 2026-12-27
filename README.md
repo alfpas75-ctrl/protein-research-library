@@ -1,8 +1,8 @@
 A Python library and CLI/API toolkit for protein sequence, structure, and research workflows.
 
-## The first four builds
+## The builds
 
-The library is one small package, `protein_research`, made of three
+The library is one small package, `protein_research`, made of five
 tools plus a command-line program that ties them together. The code
 is written to be read: plain Python, short functions, and a comment
 wherever something is not obvious.
@@ -66,6 +66,70 @@ print(molecular_weight(records[0].sequence))
 print(translate("ATGTTTGCTTGGTAA"))   # -> MFAW*
 ```
 
+### Build 5 — Structure: reading PDB files (`protein_research/structure.py`)
+
+A PDB file says where a protein's atoms are in space. This tool
+reads the `ATOM` lines of a PDB file (it ignores `HETATM` lines —
+water and other non-protein records — and says so in its docstring).
+
+- `read_pdb(path)` returns a structure: a list of atoms, each with
+  a name, residue name, chain, residue number, and x/y/z
+  coordinates.
+- `chains(structure)`, `count_atoms(structure)`,
+  `count_residues(structure)`, and `count_chains(structure)`
+  describe its shape in numbers.
+- `sequence_from_structure(structure, "A")` gives the one-letter
+  sequence of one chain, using the three-letter → one-letter table
+  for the 20 standard amino acids.
+- `distance(atom1, atom2)`, `centroid(structure)`, and
+  `radius_of_gyration(structure)` are the basic geometry: how far
+  apart two atoms are, where the centre is, and how spread out
+  the structure is.
+
+A tiny hand-written example, with coordinates chosen so the
+measurements can be checked by hand, is in
+`examples/example_structure.pdb` (6 atoms, 2 chains; the distance
+between its first two atoms is exactly 5.0 angstroms — a 3-4-5
+triangle).
+
+### Build 6 — The API (`protein_research/api.py` and `protein_research/server.py`)
+
+The API is the same library, offered two ways for programs
+(rather than people) to use.
+
+**From Python** — functions that return plain dictionaries
+(JSON-ready). Bad input raises the library's own `ValueError`
+with the library's own message:
+
+```python
+from protein_research import report, translate_dna, composition_of
+
+report("ACDE")            # {'length': 4, 'molecular_weight': ...,
+                          #  'composition_percentages': {...}}
+translate_dna("ATGTTT")   # {'protein': 'MF'}
+composition_of("AAG")     # {'composition_counts': {...},
+                          #  'composition_percentages': {...}}
+```
+
+**Over HTTP** — a small JSON server built only on Python's
+standard library (`http.server`), so nothing extra is installed:
+
+```bash
+python -m protein_research serve              # port 8000
+python -m protein_research serve --port 8123  # or choose a port
+```
+
+| Request | Body | Answer |
+| --- | --- | --- |
+| `GET /health` | — | `{"status": "ok"}` |
+| `POST /translate` | `{"dna": "ATGTTT"}` | `{"protein": "MF"}` |
+| `POST /weight` | `{"sequence": "ACDE"}` | `{"molecular_weight": ...}` |
+| `POST /report` | `{"sequence": "ACDE"}` | the `report(...)` dictionary |
+
+`/translate` also accepts `"to_stop": true`. Wrong input (bad
+JSON, a missing field, an invalid sequence) gets HTTP 400 with a
+JSON `{"error": "..."}` message; an unknown path gets HTTP 404.
+
 ## Running the tests
 
 The tests use only Python's built-in `unittest`, so they run with
@@ -81,4 +145,8 @@ test files themselves — for example, the molecular weight of a tiny
 peptide is added up from residue masses written out in the test, and
 the translation test builds its DNA from a few codons written out in
 the test — so the tests check the library against independent
-numbers, not against itself.
+numbers, not against itself. The same holds for the newer builds:
+the structure tests count the example PDB file's atoms, residues,
+and chains by hand and compute its centre and radius of gyration
+from coordinates written out in the test, and the API tests start
+the real HTTP server on a free port and make real requests to it.
