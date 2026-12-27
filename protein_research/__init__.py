@@ -3,7 +3,7 @@
 A Python library and CLI/API toolkit for protein sequence, structure,
 and research workflows.
 
-The package has five small tools, plus a command-line program that
+The package has six small tools, plus a command-line program that
 ties them together:
 
     sequence.py     read FASTA files and check sequences
@@ -12,6 +12,7 @@ ties them together:
     structure.py    read PDB structure files and measure them
     api.py          the programmatic API (plain dictionaries)
     server.py       the HTTP JSON API server (standard library only)
+    quality.py      DIAAS protein-quality scores, calculated
     cli.py          the command-line program (python -m protein_research)
 
 Example:
@@ -43,8 +44,19 @@ from .structure import (
     sequence_from_structure,
 )
 from .api import composition_of, report, translate_dna
+from .quality import (
+    DEFAULT_PATTERN,
+    PROFILE_AMINO_ACIDS,
+    REFERENCE_PATTERNS,
+    SCORED_GROUPS,
+    diaas,
+    digestible_groups,
+    group_profile,
+    load_digestibility_sets,
+    load_profiles,
+)
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "DNA_ALPHABET",
@@ -73,4 +85,13 @@ __all__ = [
     "composition_of",
     "report",
     "translate_dna",
+    "DEFAULT_PATTERN",
+    "PROFILE_AMINO_ACIDS",
+    "REFERENCE_PATTERNS",
+    "SCORED_GROUPS",
+    "diaas",
+    "digestible_groups",
+    "group_profile",
+    "load_digestibility_sets",
+    "load_profiles",
 ]

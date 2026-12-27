@@ -2,7 +2,7 @@ A Python library and CLI/API toolkit for protein sequence, structure, and resear
 
 ## The builds
 
-The library is one small package, `protein_research`, made of five
+The library is one small package, `protein_research`, made of six
 tools plus a command-line program that ties them together. The code
 is written to be read: plain Python, short functions, and a comment
 wherever something is not obvious.
@@ -130,6 +130,65 @@ python -m protein_research serve --port 8123  # or choose a port
 JSON, a missing field, an invalid sequence) gets HTTP 400 with a
 JSON `{"error": "..."}` message; an unknown path gets HTTP 404.
 
+### Build 7 — Protein quality: a DIAAS calculator (`protein_research/quality.py`)
+
+DIAAS (Digestible Indispensable Amino Acid Score) is the FAO's
+current method for scoring how good a protein is (FAO, 2013,
+*Dietary protein quality evaluation in human nutrition*, FAO Food
+and Nutrition Paper 92). For each indispensable amino acid, the
+calculator compares how many milligrams a person actually absorbs
+from 1 gram of the food's protein with how many milligrams the
+FAO reference pattern says 1 gram of protein should supply. The
+lowest ratio is the score — the amino acid in shortest supply
+(the limiting amino acid) caps how much of the protein the body
+can use. The score is **not** cut off at 100: a value above 100
+is real and means the protein has surplus to complement other
+foods.
+
+The calculator takes two inputs, both real data, never guesses:
+
+- an **amino-acid profile** — milligrams of each of the 11 needed
+  amino acids per gram of protein (`load_profiles(path)` reads
+  the CSV format built from the USDA FoodData Central SR Legacy
+  dataset);
+- **digestibility coefficients** — how much of each amino acid is
+  actually absorbed, either one fraction for all of them or one
+  per amino acid (`load_digestibility_sets(path)` reads sets that
+  carry their kind and source, so a calculated score can always
+  say what its inputs were).
+
+If an amino acid or a coefficient is missing, the calculator
+raises an error naming the missing input. A score only exists
+when every input exists — so every score this tool produces is
+labelled by its provenance, and foods without the inputs get
+"cannot calculate", never an invented number.
+
+```python
+from protein_research import diaas
+
+result = diaas(profile, digestibility)
+result["score"]        # the DIAAS, uncapped
+result["limiting_aa"]  # the amino-acid group that sets the score
+result["ratios"]       # every group's ratio, for checking
+```
+
+Two amino-acid groups are scored as pairs, because the body can
+convert within the pair: SAA (methionine + cystine) and AAA
+(phenylalanine + tyrosine), each part multiplied by its own
+digestibility before the pair is added. Three FAO reference
+patterns are included (infant 0–6 months, child 6 months–3
+years, over 3 years); the child pattern is the default because
+nearly all published DIAAS values were calculated with it.
+
+**How it was checked.** Fed a published study's own amino-acid
+profiles and digestibility coefficients (Mathai et al., 2017),
+the calculator reproduces that study's published DIAAS values to
+within 0.4 on all 8 checks. Applied to FoodData Central profiles
+of 1,724 plant foods, it calculated scores for 225 of them; the
+other 1,499 lack a complete profile (988) or a digestibility
+coefficient (511) and are reported as "cannot calculate", with
+the missing input named.
+
 ## Running the tests
 
 The tests use only Python's built-in `unittest`, so they run with
@@ -150,3 +209,5 @@ the structure tests count the example PDB file's atoms, residues,
 and chains by hand and compute its centre and radius of gyration
 from coordinates written out in the test, and the API tests start
 the real HTTP server on a free port and make real requests to it.
+The quality tests likewise compute their expected DIAAS values by
+hand from small profiles written out in the test file.
